@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BotArena — sealed bids, swapped seats, every loss replayable</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0a1120; color: #e8eef7; font-family: system-ui, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 18px 28px 6px; display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 34px; letter-spacing: 1px; }
+  h1 .accent { color: #2dd4bf; }
+  .tagline { color: #9fb3c8; font-size: 15px; }
+  #tabs { display: flex; gap: 8px; padding: 12px 28px; flex-wrap: wrap; }
+  .tab { background: #14213d; color: #c9d8ea; border: 1px solid #26395e; border-radius: 999px;
+         padding: 9px 20px; font-size: 15px; cursor: pointer; }
+  .tab.active { background: #2dd4bf; color: #06231f; font-weight: 700; border-color: #2dd4bf; }
+  #screen { padding: 6px 28px 30px; max-width: 1240px; margin: 0 auto; }
+  .card { background: #111c33; border: 1px solid #22355a; border-radius: 14px; padding: 16px 20px; margin: 12px 0; }
+  .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .controls label { color: #9fb3c8; font-size: 14px; }
+  select, input[type="number"] { background: #0d1730; color: #e8eef7; border: 1px solid #2c4470;
+    border-radius: 8px; padding: 8px 10px; font-size: 15px; }
+  .seedinput { width: 96px; }
+  .slider { flex: 1; min-width: 160px; accent-color: #2dd4bf; }
+  .btn { background: #1b2c4f; color: #e8eef7; border: 1px solid #2c4470; border-radius: 8px;
+         padding: 9px 16px; font-size: 15px; cursor: pointer; }
+  .btn.primary { background: #f59e0b; color: #2a1a02; font-weight: 700; border-color: #f59e0b; }
+  .seedhash { font-size: 30px; font-weight: 800; letter-spacing: 2px; color: #fbbf24; font-family: ui-monospace, monospace; }
+  .bighash { font-size: 48px; font-weight: 800; letter-spacing: 2px; color: #fbbf24; font-family: ui-monospace, monospace; }
+  .leglabel { color: #9fb3c8; margin-top: 6px; font-size: 15px; }
+  .botcards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .botcard.teal { border-top: 5px solid #2dd4bf; }
+  .botcard.amber { border-top: 5px solid #f59e0b; }
+  .botname { font-size: 20px; font-weight: 700; }
+  .botscore { font-size: 40px; font-weight: 800; margin: 4px 0; }
+  .teal .botscore { color: #2dd4bf; } .amber .botscore { color: #fbbf24; }
+  .caplabel { color: #9fb3c8; font-size: 14px; }
+  .capbar { height: 14px; background: #0d1730; border-radius: 7px; overflow: hidden; margin: 5px 0 10px; }
+  .capfill { height: 100%; background: linear-gradient(90deg, #2dd4bf, #38bdf8); }
+  .amber .capfill { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+  .botbid { font-size: 18px; font-family: ui-monospace, monospace; }
+  .winnerbanner { margin-top: 10px; background: #14532d; color: #bbf7d0; font-weight: 800;
+    border-radius: 8px; padding: 8px 12px; display: inline-block; }
+  .ordertitle { font-size: 22px; font-weight: 700; }
+  .why { color: #c9d8ea; font-size: 16px; line-height: 1.5; }
+  .bigwhy { font-size: 19px; color: #e8eef7; }
+  .finalbanner { font-size: 28px; font-weight: 800; color: #2dd4bf; margin-top: 10px; }
+  .timelabel { color: #9fb3c8; font-size: 14px; margin: 14px 0 6px; }
+  .timeline { display: flex; gap: 3px; flex-wrap: wrap; }
+  .tcell { width: 30px; height: 30px; border-radius: 6px; background: #1b2c4f; display: inline-block; }
+  .tcell.won-one { background: #14b8a6; } .tcell.won-two { background: #f59e0b; }
+  .tcell.nobody { background: #475569; } .tcell.pending { background: #16233f; }
+  .tcell.current { outline: 3px solid #fff; outline-offset: 1px; }
+  .tcell.legbreak { margin-left: 16px; }
+  .rules { color: #7e93ad; font-size: 14px; border-top: 1px solid #22355a; padding-top: 12px; margin-top: 18px; }
+  .screenhead { margin: 18px 0 8px; }
+  .table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 15px; }
+  .table th, .table td { border: 1px solid #22355a; padding: 8px 10px; text-align: center; }
+  .table th { background: #14213d; color: #9fb3c8; }
+  .table tr.currentrow td { background: #134e4a; font-weight: 700; }
+  .table td.diag { background: #0d1730; color: #475569; }
+  .codeblock { background: #0d1730; border: 1px solid #22355a; border-radius: 12px; padding: 16px 20px;
+    overflow-x: auto; font-size: 14px; line-height: 1.55; color: #a5f3fc; }
+  .jsonarea { width: 100%; background: #0d1730; color: #dbeafe; border: 1px solid #22355a;
+    border-radius: 12px; padding: 14px; font-family: ui-monospace, monospace; font-size: 13px; }
+  .importmsg { color: #fbbf24; font-weight: 600; }
+  @media (max-width: 760px) { .botcards { grid-template-columns: 1fr; } .bighash { font-size: 30px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>BOT<span class="accent">ARENA</span></h1>
+  <span class="tagline">Sealed bids · swapped seats · every loss replayable — 30 orders, 6 league bots, 1 log hash</span>
+</header>
+<nav id="tabs" aria-label="BotArena screens"></nav>
+<main id="screen"></main>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
